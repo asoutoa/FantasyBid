@@ -1,4 +1,13 @@
 import './globals.css';
-import type { Metadata } from 'next';
-export const metadata:Metadata={title:'FantasyBid · Subastas de tu liga',description:'Puja anónimamente por jugadores Fantasy entre amigos.'};
-export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="es"><body>{children}</body></html>;}
+import type {Metadata} from 'next';
+import RegisterSW from '@/components/RegisterSW';
+export const metadata:Metadata={
+ title:'FantasyBid · Subastas de tu liga',
+ description:'Subastas Fantasy: pujas en tiempo real, prórroga y notificaciones.',
+ applicationName:'FantasyBid',
+ appleWebApp:{capable:true,title:'FantasyBid',statusBarStyle:'black-translucent'},
+ icons:{icon:'/icon.svg',apple:'/icon.svg'}
+};
+export default function RootLayout({children}:{children:React.ReactNode}){
+ return <html lang="es"><body>{children}<RegisterSW/></body></html>;
+}

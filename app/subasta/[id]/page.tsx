@@ -1,6 +1,7 @@
 'use client';
 import {use,useCallback,useEffect,useState} from 'react';
 import Link from 'next/link';
+import Notifications from '@/components/Notifications';
 import {authClient,authHeader} from '@/lib/auth-client';
 type Auction={id:string;player_name:string;seller_name:string;start_price:number;min_increment:number;ends_at:string;highest_bid:number|null;bid_count:number};
 type Bid={id:number;amount:number;created_at:string;bidder_name?:string};
@@ -19,7 +20,8 @@ export default function AuctionPage({params}:{params:Promise<{id:string}>}){
    if(!r.ok)throw Error(v.error);
    setAuction(v.auction);setBids(v.bids);setSeller(v.isSeller);setError('');
   }catch(e){setError(e instanceof Error?e.message:'No se pudo cargar')}},[id,user]);
- useEffect(()=>{refresh();const timer=setInterval(()=>{setTick(x=>x+1);refresh()},4000);return()=>clearInterval(timer)},[refresh]);
+ useEffect(()=>{refresh();const timer=setInterval(()=>{setTick(x=>x+1);refresh()},10000);return()=>clearInterval(timer)},[refresh]);
+ useEffect(()=>{const ch=authClient().channel('auction:'+id).on('broadcast',{event:'auction_changed'},()=>{void refresh()}).subscribe();return()=>{void authClient().removeChannel(ch)}},[id,refresh]);
  const min=auction?(auction.highest_bid===null?auction.start_price:auction.highest_bid+auction.min_increment):0;
  const ended=auction?new Date(auction.ends_at).getTime()<=Date.now():false;
  useEffect(()=>{if(auction&&(!amount||Number(amount)<min))setAmount(String(min))},[min,auction?.id]);
@@ -32,10 +34,10 @@ export default function AuctionPage({params}:{params:Promise<{id:string}>}){
  }
  const publicUrl=typeof window==='undefined'?'':location.origin+'/subasta/'+id;
  async function copy(text:string,ok:string){try{await navigator.clipboard.writeText(text);setMsg(ok)}catch{setError('No se pudo copiar el enlace.')}}
- return <main className="wrap"><header className="header"><div><Link href="/"><div className="brand">fantasy<span>bid.</span></div></Link><div className="micro">SUBASTAS DE JUGADORES</div></div><span className="pill">{seller?'VENDEDOR':user?'COMPRADOR':'INVITADO'}</span></header>
- <Link href="/" className="link">← Volver al mercado</Link>
+ return <main className="wrap"><header className="header"><div><Link href="/"><div className="brand">fantasy<span>bid.</span></div></Link><div className="micro">SUBASTAS DE JUGADORES</div></div><div className="row"><Notifications/><span className="pill">{seller?'VENDEDOR':user?'COMPRADOR':'INVITADO'}</span></div></header>
+ <div className="row between"><Link href="/" className="link">← Volver al mercado</Link><Link href="/mis-subastas" className="link">Mis subastas</Link></div>
  {!auction?<div className="panel">{error||'Cargando subasta…'}</div>:<div className="panel"><div className="row"><div className="avatar">⚽</div><div><h2>{auction.player_name}</h2><div className="muted">Vende: {auction.seller_name}</div></div></div>
- <div className="timer"><div className="micro">TIEMPO RESTANTE</div><div className="digits">{remain(auction.ends_at)}</div>{ended&&<div className="status">SUBASTA FINALIZADA</div>}</div>
+ <div className="timer"><div className="micro">TIEMPO RESTANTE</div><div className="digits">{remain(auction.ends_at)}</div><div className="muted">Último minuto: cada puja da 60 segundos extra</div>{ended&&<div className="status">SUBASTA FINALIZADA</div>}</div>
  <div className="muted">PUJA MÁS ALTA</div><div className="price">{fmt(auction.highest_bid??auction.start_price)}</div><div className="muted">Precio inicial: {fmt(auction.start_price)} · {auction.bid_count} pujas</div>
  <div className="row" style={{margin:'16px 0',flexWrap:'wrap'}}><button className="secondary" onClick={()=>copy(publicUrl,'Enlace público copiado')}>Compartir subasta</button></div>
  {seller?<div className="timer"><div className="muted">MEJOR POSTOR</div><h2 style={{margin:9}}>{bids[0]?.bidder_name??'Sin pujas'}</h2><div className="status">{bids.length?fmt(bids[0].amount):'Esperando ofertas'}</div></div>:

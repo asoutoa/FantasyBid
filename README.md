@@ -28,3 +28,13 @@ Subastas de jugadores de Fantasy entre amigos. Requiere **cuenta de correo y con
 - Usuarios autenticados pueden crear cuentas falsas; se verifica la posesión de la cuenta, no la identidad real de una persona.
 - El mercado sigue siendo público; aún faltan ligas privadas, rate limiting y controles antiabuso.
 - El enlace de invitación por sí solo permite ver la subasta, pero no pujar sin cuenta.
+
+
+## Funciones MVP v0.2
+- Mis subastas: ventas y participación, con resultados y pujas ganadoras visibles para sus participantes.
+- Notificaciones internas de superación de oferta y avisos de finalización; se consultan al abrir la app, sin push en segundo plano.
+- Supabase Realtime Broadcast: el trigger transmite solo importe, contador y plazo, nunca el nombre del pujador.
+- Prórroga: una puja en los últimos 60 segundos alarga el plazo a un mínimo de 60 segundos desde esa oferta.
+- PWA con manifest, icono y service worker con pantalla sin conexión. Los datos no se guardan offline.
+
+Migración incremental aplicada en producción: `supabase/schema.sql`. Se conserva el mercado público y no se añaden ligas privadas.

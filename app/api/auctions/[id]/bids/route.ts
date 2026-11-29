@@ -20,6 +20,7 @@ export async function POST(req:Request,{params}:Context){
     msg.includes('SUBASTA_FINALIZADA')?'La subasta ha terminado.':
     msg.includes('VENDEDOR_NO_PUEDE_PUJAR')?'No puedes pujar por tu propio jugador.':
     msg.includes('CUENTA_NO_ENCONTRADA')?'Tu cuenta no está configurada.':
+    msg.includes('SUBASTA_ANTIGUA_NO_DISPONIBLE')?'Esta subasta es de la versión anterior y no admite nuevas pujas.':
     msg.includes('SUBASTA_NO_ENCONTRADA')?'Subasta no encontrada.':'No se pudo guardar la oferta.';
    return NextResponse.json({error:description},{status:409});
   }
