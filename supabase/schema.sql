@@ -24,6 +24,12 @@ alter table public.auctions enable row level security;
 alter table public.bids enable row level security;
 revoke all on public.auctions from anon,authenticated;
 revoke all on public.bids from anon,authenticated;
+-- Backend uses a Supabase secret API key mapped to service_role.
+-- Explicit grants are required even when the role bypasses RLS.
+grant usage on schema public to service_role;
+grant select, insert, update on public.auctions to service_role;
+grant select, insert on public.bids to service_role;
+grant usage, select on sequence public.bids_id_seq to service_role;
 
 create or replace function public.place_bid(p_auction_id uuid,p_bidder_name text,p_amount bigint)
 returns void language plpgsql security invoker set search_path=public as $$
