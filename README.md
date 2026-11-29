@@ -1,37 +1,30 @@
 # FantasyBid
 
-Aplicación web para subastas de jugadores de Fantasy entre amigos. Los compradores introducen su nombre (sin registro), ven el importe de todas las pujas, pero solo el vendedor conoce quién puja.
+Subastas de jugadores de Fantasy entre amigos. Requiere **cuenta de correo y contraseña** tanto para publicar como para pujar. Los nombres de los pujadores son privados para todos salvo el vendedor autenticado.
 
-## Requisitos
+## Stack
+- Next.js 15 / React 19 / TypeScript
+- Supabase Auth + Postgres con RLS
+- Vercel
 
-- Next.js 15 y Node.js 20 o superior
-- Un proyecto de Supabase
-- Cuenta de Vercel para publicar
+## Variables de entorno (Vercel)
+- `NEXT_PUBLIC_SUPABASE_URL`: URL de tu proyecto
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: clave pública para el navegador
+- `SUPABASE_SERVICE_ROLE_KEY`: clave secreta para rutas del servidor (jamás `NEXT_PUBLIC_`)
 
-## Configuración
+## Esquema
+- Ejecuta `supabase/schema.sql` en un proyecto nuevo.
+- El proyecto existente ya tiene aplicadas las migraciones de usuarios y pujas verificadas.
 
-1. En Supabase > SQL Editor, ejecuta `supabase/schema.sql`.
-2. En Supabase > Settings > API Keys, copia la clave secreta del servidor (legacy `service_role` o `sb_secret_...`). No uses la clave pública en la variable secreta.
-3. En Vercel, importa este repositorio desde GitHub.
-4. Configura las variables de entorno:
-   - `NEXT_PUBLIC_SUPABASE_URL` = `https://qgblhvxkamdecgqkiuzv.supabase.co`
-   - `SUPABASE_SERVICE_ROLE_KEY` = clave secreta de API de Supabase (solo servidor, nunca en GitHub).
-5. Despliega desde Vercel.
+## Funcionamiento
+1. Regístrate con correo, contraseña y nombre de usuario único; confirma el correo si Supabase lo solicita.
+2. Inicia sesión, crea un jugador en subasta y comparte el enlace.
+3. Cada participante inicia sesión para pujar. El servidor usa el UID verificado en Supabase Auth y toma el nombre de `public.profiles`, nunca de un campo libre.
+4. Si eres el propietario, verás todas las identidades de los pujadores en la subasta desde cualquier dispositivo en el que inicies sesión.
 
-## Prueba
-
-- Crea una subasta de 1 minuto.
-- Guarda el enlace de vendedor de la URL que contiene `?seller=...` y no lo compartas.
-- Comparte solo el enlace público de la subasta.
-- Abre la subasta en distintos móviles; las pujas se sincronizan cada 4-5 segundos.
-
-## Seguridad y limitaciones del MVP
-
-- No hay contraseñas ni cuentas. **Los nombres no están verificados**, y una persona puede suplantar a otra. Úsalo solo entre amigos para importes virtuales.
-- Quien conozca el enlace secreto del vendedor puede consultar las identidades de los compradores.
-- Las tablas están protegidas con RLS y solo las API del servidor pueden leer/escribir los nombres.
-- Las pujas se validan de forma atómica en PostgreSQL y se rechazan tras el fin de la subasta.
-- Las subastas del mercado son públicas (no existen ligas privadas todavía).
-- No hay protección contra bots/rate limiting: no está listo para lanzamiento comercial.
-- No se integra ni transfiere jugadores en ningún Fantasy.
-- Los datos se muestran en la moneda virtual del Fantasy; no se admiten pagos reales.
+## Limitaciones del MVP
+- No hay transferencias automáticas ni pagos reales.
+- Las subastas antiguas, sin propietario autenticado, mantienen temporalmente el enlace de vendedor original.
+- Usuarios autenticados pueden crear cuentas falsas; se verifica la posesión de la cuenta, no la identidad real de una persona.
+- El mercado sigue siendo público; aún faltan ligas privadas, rate limiting y controles antiabuso.
+- El enlace de invitación por sí solo permite ver la subasta, pero no pujar sin cuenta.

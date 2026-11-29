@@ -1,20 +1,28 @@
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { db } from '@/lib/db';
+import {NextResponse} from 'next/server';
+import {z} from 'zod';
+import {db} from '@/lib/db';
+import {verifiedUser} from '@/lib/request-auth';
 export const dynamic='force-dynamic';
 type Context={params:Promise<{id:string}>};
-const schema=z.object({name:z.string().trim().min(2).max(50),amount:z.number().int().positive().max(1e11)});
+const schema=z.object({amount:z.number().int().positive().max(1e11)});
 export async function POST(req:Request,{params}:Context){
  try{
+  const user=await verifiedUser(req);
+  if(!user)return NextResponse.json({error:'Debes iniciar sesión para pujar.'},{status:401});
   const {id}=await params;
   if(!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id))return NextResponse.json({error:'ID inválido'},{status:400});
-  const parsed=schema.safeParse(await req.json());
-  if(!parsed.success)return NextResponse.json({error:'Nombre u oferta inválidos'},{status:400});
-  const {error}=await db().rpc('place_bid',{p_auction_id:id,p_bidder_name:parsed.data.name,p_amount:parsed.data.amount});
+  const input=schema.safeParse(await req.json());
+  if(!input.success)return NextResponse.json({error:'La oferta es inválida.'},{status:400});
+  const {error}=await db().rpc('place_bid',{p_auction_id:id,p_bidder_user_id:user.id,p_amount:input.data.amount});
   if(error){
-   const message=error.message;
-   return NextResponse.json({error:message.includes('PUJA_DEMASIADO_BAJA')?'Ya hay una oferta mayor. Actualiza la página.':message.includes('SUBASTA_FINALIZADA')?'La subasta ha terminado':message.includes('SUBASTA_NO_ENCONTRADA')?'Subasta no encontrada':'No se pudo guardar la puja'},{status:409});
+   const msg=error.message;
+   const description=msg.includes('PUJA_DEMASIADO_BAJA')?'Otra persona ya ha hecho una puja superior.':
+    msg.includes('SUBASTA_FINALIZADA')?'La subasta ha terminado.':
+    msg.includes('VENDEDOR_NO_PUEDE_PUJAR')?'No puedes pujar por tu propio jugador.':
+    msg.includes('CUENTA_NO_ENCONTRADA')?'Tu cuenta no está configurada.':
+    msg.includes('SUBASTA_NO_ENCONTRADA')?'Subasta no encontrada.':'No se pudo guardar la oferta.';
+   return NextResponse.json({error:description},{status:409});
   }
   return NextResponse.json({ok:true},{status:201});
- }catch{return NextResponse.json({error:'No se pudo guardar la puja'},{status:503});}
+ }catch(e){console.error('place bid',e);return NextResponse.json({error:'No se pudo guardar la puja.'},{status:503})}
 }
