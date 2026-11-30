@@ -3,6 +3,8 @@ create table if not exists public.app_admins(user_id uuid primary key references
 alter table public.app_admins enable row level security;
 revoke all on public.app_admins from anon,authenticated;
 grant select on public.app_admins to service_role;
+-- La cancelación y la anulación limpian las notificaciones anteriores.
+grant delete on table public.notifications to service_role;
 insert into public.app_admins(user_id) select user_id from public.profiles where username='souto' on conflict do nothing;
 alter table public.auctions add column if not exists cancelled_at timestamptz,add column if not exists cancel_reason text;
 alter table public.bids add column if not exists voided_at timestamptz,add column if not exists voided_by uuid references auth.users(id) on delete set null,add column if not exists void_reason text;
