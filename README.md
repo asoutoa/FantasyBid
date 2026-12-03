@@ -1,40 +1,50 @@
 # FantasyBid
 
-Subastas de jugadores de Fantasy entre amigos. Requiere **cuenta de correo y contraseña** tanto para publicar como para pujar. Los nombres de los pujadores son privados para todos salvo el vendedor autenticado.
+[Abre FantasyBid](https://fantasybid-eight.vercel.app): publica subastas de jugadores Fantasy, comparte el enlace y recibe pujas de tus amigos. Las ofertas son ficticias; no hay pagos ni transferencias.
 
-## Stack
-- Next.js 15 / React 19 / TypeScript
-- Supabase Auth + Postgres con RLS
-- Vercel
+## Qué hace
 
-## Variables de entorno (Vercel)
-- `NEXT_PUBLIC_SUPABASE_URL`: URL de tu proyecto
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: clave pública para el navegador
-- `SUPABASE_SERVICE_ROLE_KEY`: clave secreta para rutas del servidor (jamás `NEXT_PUBLIC_`)
+- Mercado público. Crear y pujar requiere una cuenta de correo y contraseña. Al entrar desde un enlace compartido, vuelves a la subasta.
+- Cada vendedor puede consultar quién ha pujado y moderar sus propias subastas. Un administrador puede cancelar subastas sin borrar el historial.
+- «Mis subastas» reúne ventas y participación. Los nombres de los pujadores solo los ve el vendedor.
+- Notificaciones dentro de la app, pujas en directo y prórroga si alguien puja en los últimos 60 segundos.
+- Instalable desde el navegador. La pantalla sin conexión no muestra datos de subastas.
 
-## Esquema
-- Ejecuta `supabase/schema.sql` en un proyecto nuevo.
-- El proyecto existente ya tiene aplicadas las migraciones de usuarios y pujas verificadas.
+## Desarrollo local
 
-## Funcionamiento
-1. Regístrate con correo, contraseña y nombre de usuario único; confirma el correo si Supabase lo solicita.
-2. Inicia sesión, crea un jugador en subasta y comparte el enlace.
-3. Cada participante inicia sesión para pujar. El servidor usa el UID verificado en Supabase Auth y toma el nombre de `public.profiles`, nunca de un campo libre.
-4. Si eres el propietario, verás todas las identidades de los pujadores en la subasta desde cualquier dispositivo en el que inicies sesión.
+Requisitos: Node.js 24 LTS, npm y un proyecto de Supabase de desarrollo separado de producción.
 
-## Limitaciones del MVP
-- No hay transferencias automáticas ni pagos reales.
-- Las subastas antiguas, sin propietario autenticado, mantienen temporalmente el enlace de vendedor original.
-- Usuarios autenticados pueden crear cuentas falsas; se verifica la posesión de la cuenta, no la identidad real de una persona.
-- El mercado sigue siendo público; aún faltan ligas privadas, rate limiting y controles antiabuso.
-- El enlace de invitación por sí solo permite ver la subasta, pero no pujar sin cuenta.
+```bash
+npm ci
+cp .env.example .env.local
+npm run dev
+```
 
+Abre <http://localhost:3000>. Configura en `.env.local`:
 
-## Funciones MVP v0.2
-- Mis subastas: ventas y participación, con resultados y pujas ganadoras visibles para sus participantes.
-- Notificaciones internas de superación de oferta y avisos de finalización; se consultan al abrir la app, sin push en segundo plano.
-- Supabase Realtime Broadcast: el trigger transmite solo importe, contador y plazo, nunca el nombre del pujador.
-- Prórroga: una puja en los últimos 60 segundos alarga el plazo a un mínimo de 60 segundos desde esa oferta.
-- PWA con manifest, icono y service worker con pantalla sin conexión. Los datos no se guardan offline.
+| Variable | Uso |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL del proyecto Supabase de desarrollo |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clave pública de cliente |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta de servidor; nunca se publica ni se comparte |
 
-Migración incremental aplicada en producción: `supabase/schema.sql`. Se conserva el mercado público y no se añaden ligas privadas.
+En un proyecto Supabase **nuevo y vacío**, instala primero `supabase/schema.sql` y luego `supabase/migrations/20261129_seller_moderation.sql`. Comprueba los permisos y las operaciones con cuentas y subastas ficticias antes de usarlo. No ejecutes el esquema base de nuevo sobre un proyecto existente. Configura la URL del sitio y la lista de redirecciones de correo para cada entorno; en desarrollo, permite `http://localhost:3000/cuenta` solo en el proyecto de pruebas.
+
+## Estructura
+
+| Ruta | Contenido |
+| --- | --- |
+| `app/` | Next.js: mercado, subastas, cuenta y rutas de API |
+| `components/` | Notificaciones y registro de la PWA |
+| `lib/` | Auth, acceso a datos y validación compartida |
+| `public/` | Service worker y archivos públicos |
+| `supabase/` | Esquema base y migraciones incrementales |
+| `docs/` | Notas de mantenimiento: [moderación](docs/moderation.md) |
+
+## Comprobaciones y publicación
+
+- `npm run lint`: comprueba tipos.
+- `npm test`: prueba los destinos de regreso al iniciar sesión.
+- `npm run build`: compila para producción. Puede verificarse con variables ficticias como las de CI, sin acceso a datos reales.
+
+La rama de producción es `main` en GitHub. Las variables reales se administran en Vercel o Supabase, no en Git. Antes de publicar, revisa el commit, compílalo y prueba en un entorno separado. Después, comprueba el mercado, el detalle público y que el dominio publicado corresponde al commit esperado. Los cambios de aplicación no aplican migraciones de Supabase automáticamente.
