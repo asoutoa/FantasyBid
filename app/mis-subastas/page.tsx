@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {authClient,authHeader} from '@/lib/auth-client';
+import {accountHref} from '@/lib/login-return';
 import Notifications from '@/components/Notifications';
 type Auction={id:string;player_name:string;seller_name:string;start_price:number;ends_at:string;highest_bid:number|null;bid_count:number;cancelled_at:string|null};
 type Bid={auction_id:string;amount:number};
@@ -19,7 +20,7 @@ export default function Mine(){
   return <div key={a.id} className="panel"><div className="row between"><span className="status">{cancelled?'● CANCELADA':over?'● FINALIZADA':'● EN SUBASTA'}</span><span className="muted">{a.bid_count} pujas</span></div><h2 style={{marginTop:12}}>{a.player_name}</h2><div className="muted">Vende: {a.seller_name}</div><div className="price">{money(a.highest_bid??a.start_price)}</div>{!owned&&<div className="muted">Tu última oferta: {money(myMax)} · {cancelled?'Subasta cancelada':myMax===a.highest_bid?(over?'Has ganado':'Vas ganando'):(over?'No has ganado':'Te han superado')}</div>}<Link className="button primary full" href={'/subasta/'+a.id}>{owned?'Gestionar y ver participantes':'Ver subasta'} →</Link></div>
  }
  return <main className="wrap"><header className="header"><Link href="/"><div className="brand">fantasy<span>bid.</span></div></Link><Notifications/></header><Link href="/" className="link">← Volver al mercado</Link><h1>Mis subastas</h1><p>Gestiona tus ventas y comprueba en qué jugadores estás participando.</p>
- {!busy&&!user?<div className="panel"><p>Inicia sesión para ver tus subastas.</p><Link className="button primary full" href="/cuenta">Entrar / Registrarse</Link></div>:null}
+ {!busy&&!user?<div className="panel"><p>Inicia sesión para ver tus subastas.</p><Link className="button primary full" href={accountHref('/mis-subastas')}>Entrar / Registrarse</Link></div>:null}
  {user&&<><h2>Jugadores que vendo ({selling.length})</h2>{selling.length?selling.map(a=>card(a,true)):<div className="panel">Aún no has creado ninguna subasta.</div>}
  <h2 style={{marginTop:30}}>Subastas en las que pujo ({participating.length})</h2>{participating.length?participating.map(a=>card(a,false)):<div className="panel">Todavía no has pujado en ninguna subasta.</div>}</>}
  {error&&<div className="error">{error}</div>}</main>;

@@ -3,6 +3,7 @@ import {use,useCallback,useEffect,useState} from 'react';
 import Link from 'next/link';
 import Notifications from '@/components/Notifications';
 import {authClient,authHeader} from '@/lib/auth-client';
+import {accountHref} from '@/lib/login-return';
 type Auction={id:string;player_name:string;seller_name:string;start_price:number;min_increment:number;ends_at:string;highest_bid:number|null;bid_count:number;cancelled_at:string|null;cancel_reason:string|null};
 type Bid={id:number;amount:number;created_at:string;bidder_name?:string;voided_at?:string|null;void_reason?:string|null};
 const fmt=(n:number)=>new Intl.NumberFormat('es-ES').format(n)+' €';
@@ -58,7 +59,7 @@ export default function AuctionPage({params}:{params:Promise<{id:string}>}){
  <div className="muted">PUJA MÁS ALTA</div><div className="price">{fmt(auction.highest_bid??auction.start_price)}</div><div className="muted">Precio inicial: {fmt(auction.start_price)} · {auction.bid_count} pujas</div>
  <div className="row" style={{margin:'16px 0',flexWrap:'wrap'}}><button className="secondary" onClick={()=>copy(publicUrl,'Enlace público copiado')}>Compartir subasta</button></div>
  {cancelled?<div className="timer"><h2>Subasta cancelada</h2><p>Motivo: {auction.cancel_reason||'No especificado'}</p></div>:seller?<div className="timer"><div className="muted">MEJOR POSTOR</div><h2 style={{margin:9}}>{activeBids[0]?.bidder_name??'Sin pujas'}</h2><div className="status">{activeBids.length?fmt(activeBids[0].amount):'Esperando ofertas'}</div></div>:
- !ended&&!user?<div className="timer"><p>Inicia sesión para pujar con tu identidad verificada.</p><Link className="button primary full" href="/cuenta">Entrar / Registrarse</Link></div>:
+ !ended&&!user?<div className="timer"><p>Inicia sesión para pujar con tu identidad verificada.</p><Link className="button primary full" href={accountHref('/subasta/'+id)}>Entrar / Registrarse</Link></div>:
  !ended?<form onSubmit={place}><div className="field"><label>Tu oferta (€) · Mínimo: {fmt(min)}</label><input required type="number" min={min} max={1e11} value={amount} onChange={e=>setAmount(e.target.value)}/></div><div className="row" style={{margin:'10px 0'}}>{[1,5,10].map(x=><button className="secondary grow" type="button" key={x} onClick={()=>setAmount(String(Math.max(Number(amount||0),min)+auction.min_increment*x))}>+{fmt(auction.min_increment*x)}</button>)}</div><button className="primary full" disabled={busy||!Number.isFinite(Number(amount))||Number(amount)<min}>{busy?'Pujando…':'Pujar anónimamente'}</button><p className="muted">🔒 El nombre de tu cuenta solo lo verá el vendedor. No puedes pujar con la identidad de otra persona.</p></form>:
  <div className="timer"><h2>Subasta terminada</h2><p>{result!==null?'Puja ganadora: '+fmt(result):'Nadie ha pujado.'}</p></div>}
  {msg&&<div className="ok" role="status">{msg}</div>}{error&&<div className="error" role="alert">{error}</div>}{loadError&&<div className="error" role="status">No se pudo actualizar la subasta. {loadError}</div>}
