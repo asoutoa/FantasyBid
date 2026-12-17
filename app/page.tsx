@@ -18,7 +18,7 @@ export default function Home(){
   if(!r.ok)throw Error(v.error);
   location.href='/subasta/'+v.id;
  }catch(e){setCreateError(e instanceof Error?e.message:'Error al crear');setBusy(false)}}
- async function logout(){await authClient().auth.signOut();setMode('market')}
+ async function logout(){await authClient().auth.signOut();setCreateError('');setMode('market')}
  const error=mode==='market'?marketError:createError;
  return <main className="wrap"><header className="header"><div><div className="brand">fantasy<span>bid.</span></div><div className="micro">EL MERCADO DE TU LIGA</div></div><div className="row"><Notifications/><span className="pill">BETA</span></div></header>
  <div className="row between" style={{marginBottom:18}}>{user?<><span className="muted">Conectado como <b>{username}</b></span><button className="secondary" onClick={logout}>Salir</button></>:<><span className="muted">Para vender o pujar necesitas una cuenta.</span><Link className="button primary" href="/cuenta">Entrar / Registrarse</Link></>}</div>
